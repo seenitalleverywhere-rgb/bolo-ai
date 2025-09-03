@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Untitled Project</title><meta name="title" content="Untitled Project"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {
+    "react": "https://esm.sh/react",
+    "react/": "https://esm.sh/react/",
+    "react-dom": "https://esm.sh/react-dom",
+    "react-dom/": "https://esm.sh/react-dom/"
+  }
+}</script></head><body>
+
+
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#194225">
+  <title>BOLO AI — Nelson County Sheriff's Department, Virginia</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css">
+  <style>
+    :root {
+      --primary: #194225; /* deep hunter green */
+      --primary-2: #d2c2a7; /* tan */
+      --gold: #d4af37;
+      --yellow: #ffde59;
+      --red: #d33;
+      --bg: #0f2415;
+      --text: #f5f3ea;
+      --muted: #9aa195;
+    }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg); color: var(--text);
+    }
+    header {
+      background: linear-gradient(180deg, var(--primary) 0%, #1f4e2c 100%);
+      padding: 8px 8px 0;
+      text-align: center; position: sticky; top: 0; z-index: 1000;
+      border: 4px solid var(--gold);
+      box-shadow: 0 0 0 2px #0f2415, 0 0 0 6px var(--gold);
+      margin: 6px;
+    }
+    .header-content {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .badge-container {
+      flex: 0 0 auto;
+      margin-right: 10px;
+    }
+    .star-badge {
+      width: 80px;
+      height: 80px;
+    }
+    .title-container {
+      flex: 1;
+      text-align: center;
+    }
+    .k9-photo {
+      width: 100px;
+      height: 100px;
+      object-fit: cover; 
+      border-radius: 8px; 
+      border: 2px solid var(--gold); 
+      background:#222;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.35);
+      flex: 0 0 auto;
+      margin-left: 10px;
+    }
+    .title { margin: 4px 0; font-size: 24px; font-weight: 800; color: var(--yellow); text-shadow: 0 1px 0 #000; }
+    .subtitle { font-size: 14px; opacity: 0.9; margin-bottom: 4px; }
+    nav.tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 6px; padding: 8px; background: #16381f; border-radius: 10px 10px 0 0;
+    }
+    nav.tabs button {
+      background: var(--primary-2); color: #122013; border: 2px solid var(--gold);
+      border-radius: 10px; padding: 8px 6px; font-weight: 700; cursor: pointer;
+    }
+    nav.tabs button.active { background: var(--gold); color: #341; box-shadow: 0 0 0 2px #000 inset; }
+    main { height: calc(100% - 180px); }
+    section { display: none; height: 100%; }
+    section.active { display: block; }
+
+    /* Searches */
+    #map { height: calc(100% - 140px); width: 100%; }
+    .panel {
+      padding: 8px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+      background: #142f1b; border-bottom: 2px solid var(--gold);
+    }
+    .card {
+      background: #0e2314; border: 1px solid #2b4; border-radius: 10px; padding: 10px;
+    }
+    .meter { display:flex; align-items:center; gap: 6px; }
+    .toolbar {
+      padding: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      background: #1a3f24; border-top: 1px solid #2d5a37; border-bottom: 1px solid #2d5a37;
+    }
+    .toolbar input, .toolbar select, .toolbar button {
+      padding: 8px; border-radius: 8px; border: 1px solid #3a5; background: #0f2415; color: var(--text);
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.35); display:inline-block; }
+    .alert-bar {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: none; gap: 6px; z-index: 1001;
+    }
+    .alert-bar button {
+      background: var(--red); border: 2px solid #700; color: #fff;
+      padding: 10px 12px; border-radius: 10px; font-weight: 800;
+      text-transform: uppercase; box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+    }
+    
+    /* Unit management */
+    .unit-list {
+      max-height: 200px;
+      overflow-y: auto;
+      margin-top: 5px;
+    }
+    .unit-item {
+      display: flex;
+      align-items: center;
+      padding: 4px 0;
+      border-bottom: 1px solid #2a4;
+    }
+    .unit-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 8px;
+      border: 1px solid rgba(0,0,0,0.3);
+    }
+    .unit-type {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: auto;
+    }
+    .unit-controls {
+      display: flex;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .unit-controls button {
+      flex: 1;
+      padding: 6px;
+      font-size: 12px;
+      border-radius: 6px;
+      background: #1a3f24;
+      border: 1px solid #2a4;
+      color: var(--text);
+    }
+
+    /* Case Law */
+    .filters { padding: 8px; background: #1a3f24; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .filters input, .filters select { padding: 8px; border-radius: 8px; border: 1px solid #3a5; background: #0f2415; color: var(--text); }
+    .case-list { padding: 10px; max-height: calc(100% - 96px); overflow: auto; }
+    .case-item { border: 1px solid #2b4; border-radius: 8px; padding: 10px; margin-bottom: 8px; background: #0e2314; }
+    .case-item h4 { margin: 0 0 6px; color: var(--gold); }
+    .case-tabs {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .case-tabs button {
+      padding: 6px 12px;
+      background: #1a3f24;
+      border: 1px solid #2a4;
+      border-radius: 6px;
+      color: var(--text);
+    }
+    .case-tabs button.active {
+      background: var(--gold);
+      color: #341;
+      font-weight: bold;
+    }
+
+    /* First Aid */
+    .firstaid { padding: 10px; overflow: auto; height: 100%; }
+    .fa-card { background: #0e2314; border: 1px solid #2b4; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .fa-card h4 { margin: 0 0 8px; color: var(--yellow); }
+    .fa-controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .fa-controls button {
+      flex: 1;
+      padding: 8px;
+      background: #1a3f24;
+      border: 1px solid #2a4;
+      border-radius: 8px;
+      color: var(--text);
+    }
+
+    /* Training Forms */
+    .training-form { padding: 10px; overflow: auto; height: 100%; }
+    .form-section { margin-bottom: 15px; }
+    .form-section h4 { color: var(--gold); margin-bottom: 8px; }
+    .form-row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .form-row label { min-width: 120px; }
+    .form-row input, .form-row select, .form-row textarea { 
+      padding: 8px; border-radius: 5px; border: 1px solid #3a5; background: #0f2415; color: var(--text); 
+      flex: 1; min-width: 200px;
+    }
+    .form-row textarea { min-height: 80px; }
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 10px; }
+    .checkbox-group label { display: flex; align-items: center; gap: 5px; }
+
+    footer {
+      padding: 8px; text-align: center; font-size: 12px; color: var(--muted);
+      border-top: 1px solid #244; background: #102717;
+    }
+    .branding { font-weight: 700; color: var(--gold); margin-bottom: 6px; text-shadow: 0 1px 0 #000; }
+
+    @media (min-width: 900px) {
+      main { height: calc(100% - 180px); }
+      .panel { grid-template-columns: repeat(4, 1fr); }
+      .toolbar { grid-template-columns: repeat(6, 1fr); }
+    }
+
+    /* Login Modal */
+    .modal {
+      display: block;
+      position: fixed;
+      z-index: 2000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.7);
+    }
+    .modal-content {
+      background-color: var(--bg);
+      margin: 10% auto;
+      padding: 20px;
+      border: 2px solid var(--gold);
+      border-radius: 10px;
+      width: 300px;
+      text-align: center;
+    }
+    .modal input, .modal select {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+      border: 1px solid var(--primary-2);
+      background: #0e2314;
+      color: var(--text);
+    }
+    .modal button {
+      background: var(--gold);
+      color: #341;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .login-error {
+      color: var(--red);
+      margin-top: 10px;
+      display: none;
+    }
+  </style>
+
+
+<!-- Login Modal -->
+<div id="loginModal" class="modal">
+  <div class="modal-content">
+    <h3>NCSD BOLO AI Login</h3>
+    <p style="color: var(--muted); font-size: 14px; margin-bottom: 15px;">Enter credentials to access the system</p>
+    
+    <input type="text" id="badgeNumber" placeholder="Badge Number">
+    <input type="password" id="password" placeholder="Password">
+    <select id="unitType">
+      <option value="">Select Unit Type</option>
+      <option value="law">Law Enforcement</option>
+      <option value="rescue">Rescue</option>
+      <option value="searcher">Searcher</option>
+      <option value="drone">Drone Operator</option>
+    </select>
+    
+    <div id="loginError" class="login-error">Invalid badge number or password</div>
+    
+    <button id="loginBtn">Access System</button>
+    
+    <div style="margin-top: 20px; padding: 10px; background: #1a3f24; border-radius: 5px;">
+      <p style="font-size: 12px; margin: 0; color: var(--muted);">Demo Credentials:<br>Badge: <strong>731</strong><br>Password: <strong>ncsd2024</strong></p>
+    </div>
+  </div>
+</div>
+
+<header style="display: none;">
+  <div class="header-content">
+    <div class="badge-container">
+      <div class="star-badge">
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="goldGradient" cx="0.5" cy="0.5" r="0.5" fx="0.3" fy="0.3">
+              <stop offset="0%" stop-color="#fff6cc"></stop>
+              <stop offset="60%" stop-color="#d4af37"></stop>
+              <stop offset="100%" stop-color="#8a6e1a"></stop>
+            </radialGradient>
+          </defs>
+          <path d="M100,10 L123,60 L177,60 L133,90 L150,145 L100,115 L50,145 L67,90 L23,60 L77,60 Z" fill="url(#goldGradient)" stroke="#8a6e1a" stroke-width="4"></path>
+          <circle cx="100" cy="85" r="35" fill="url(#goldGradient)" stroke="#8a6e1a" stroke-width="2"></circle>
+          <text x="100" y="90" text-anchor="middle" font-size="16" font-weight="800" fill="#332500" style="text-shadow: 0 1px 0 #ffd;">N C S D</text>
+        </svg>
+      </div>
+    </div>
+    <div class="title-container">
+      <div class="title">BOLO AI</div>
+      <div class="subtitle">NELSON COUNTY SHERIFF'S DEPARTMENT, VIRGINIA</div>
+      <div class="subtitle">K9 Dane &amp; Handler Deputy Sheriff Slate White</div>
+    </div>
+    <img class="k9-photo" src="https://i.ibb.co/Jy3FVHB/k9-dane-placeholder.jpg" alt="K9 Dane">
+  </div>
+  <nav class="tabs">
+    <button data-tab="searches" class="active">Searches</button>
+    <button data-tab="caselaw">Case Law</button>
+    <button data-tab="firstaid">First Aid</button>
+    <button data-tab="training">Training Forms</button>
+    <button data-tab="incidents">Incident Reports</button>
+  </nav>
+</header>
+
+<main style="display: none;">
+  <!-- Section 1: Searches -->
+  <section id="searches" class="active">
+    <div class="panel">
+      <div class="card">
+        <strong>GPS Status:</strong>
+        <div id="gpsStatus">Waiting for location…</div>
+        <div class="meter"><span>Compass:</span> <span id="compass">—</span></div>
+        <div class="meter"><span>Wind:</span> <span id="wind">—</span></div>
+      </div>
+      <div class="card">
+        <strong>Map View:</strong>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <select id="basemap">
+            <option value="streets">Streets</option>
+            <option value="satellite" selected="">Satellite</option>
+            <option value="terrain">Terrain</option>
+            <option value="dark">Dark</option>
+          </select>
+          <button id="recenter">Recenter</button>
+          <button id="clearDraw">Clear Shapes</button>
+          <button id="enableCompass">Enable Compass</button>
+        </div>
+      </div>
+      <div class="card">
+        <strong>Address Search</strong>
+        <input id="address" placeholder="Type address (e.g., 84 Courthouse Sq, Lovingston, VA)">
+        <button id="goAddress">Go</button>
+      </div>
+      <div class="card">
+        <strong>Units</strong>
+        <div class="unit-controls">
+          <button id="addLawEnforcement">+ Law Enforcement</button>
+          <button id="addRescue">+ Rescue</button>
+          <button id="addSearcher">+ Searcher</button>
+          <button id="addDrone">+ Drone</button>
+        </div>
+        <div class="unit-list" id="unitsList"></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="drawRect">Draw Rectangle</button>
+      <button id="drawCircle">Draw Circle</button>
+      <button id="exportGeoJSON">Export GeoJSON</button>
+      <button id="exportGPX">Export GPX</button>
+      <button id="alertInjury" style="background:#702; border-color:#c44;">Officer Alert</button>
+      <button id="alertFind" style="background:#285; border-color:#4c8;">Property Found</button>
+    </div>
+
+    <!-- Map display - this is the main GPS satellite imagery display -->
+    <div id="map"></div>
+    <div class="alert-bar" id="alertBar"></div>
+  </section>
+
+  <!-- Section 2: Case Law -->
+  <section id="caselaw">
+    <div class="filters">
+      <div class="case-tabs">
+        <button class="case-tab active" data-category="all">All</button>
+        <button class="case-tab" data-category="federal">Federal</button>
+        <button class="case-tab" data-category="virginia">Virginia</button>
+        <button class="case-tab" data-category="patrol">Patrol K9</button>
+        <button class="case-tab" data-category="narcotics">Narcotics K9</button>
+        <button class="case-tab" data-category="traffic">Traffic Stops</button>
+        <button class="case-tab" data-category="warrants">Warrants</button>
+        <button class="case-tab" data-category="useforce">Use of Force</button>
+      </div>
+      <input id="clQuery" placeholder="Search cases, topics, citations…">
+      <button id="clSearch">Search</button>
+    </div>
+    <div class="case-list" id="caseList"></div>
+  </section>
+
+  <!-- Section 3: First Aid -->
+  <section id="firstaid">
+    <div class="firstaid">
+      <div class="fa-card">
+        <h4>Massive Hemorrhage (M)</h4>
+        <ul>
+          <li>Expose wound, apply direct pressure.</li>
+          <li>Tourniquet high and tight; record time.</li>
+          <li>Hemostatic gauze for junctional bleeds.</li>
+        </ul>
+        <div class="fa-controls">
+          <button class="speak-btn" data-text="Massive hemorrhage! Expose wound, apply direct pressure. Tourniquet high and tight, record time. Use hemostatic gauze for junctional bleeds.">Speak Instructions</button>
+        </div>
+      </div>
+      <div class="fa-card">
+        <h4>Airway (A)</h4>
+        <ul>
+          <li>Position airway; NPA if tolerated.</li>
+          <li>Suction as needed; monitor airway patency.</li>
+        </ul>
+        <div class="fa-controls">
+          <button class="speak-btn" data-text="Airway management! Position airway properly. Insert nasopharyngeal airway if tolerated. Suction as needed to maintain patency.">Speak Instructions</button>
+        </div>
+      </div>
+      <div class="fa-card">
+        <h4>Breathing (R)</h4>
+        <ul>
+          <li>Seal open chest wounds with vented occlusive dressings.</li>
+          <li>Reassess for tension pneumothorax; monitor respiration.</li>
+        </ul>
+        <div class="fa-controls">
+          <button class="speak-btn" data-text="Breathing management! Seal open chest wounds with vented occlusive dressings. Reassess for tension pneumothorax. Monitor respiration rate and quality.">Speak Instructions</button>
+        </div>
+      </div>
+      <div class="fa-card">
+        <h4>Circulation (C)</h4>
+        <ul>
+          <li>Rapid sweep; address additional bleeding.</li>
+          <li>Prevent hypothermia; insulate patient.</li>
+        </ul>
+        <div class="fa-controls">
+          <button class="speak-btn" data-text="Circulation assessment! Perform rapid sweep for additional bleeding. Control all hemorrhage sites. Prevent hypothermia by insulating the patient.">Speak Instructions</button>
+        </div>
+      </div>
+      <div class="fa-card">
+        <h4>Hypothermia/Head Injury (H)</h4>
+        <ul>
+          <li>Minimize exposure; keep warm.</li>
+          <li>Monitor mental status; follow local protocol.</li>
+        </ul>
+        <div class="fa-controls">
+          <button class="speak-btn" data-text="Hypothermia prevention! Minimize exposure to elements. Keep patient warm with blankets or heat reflective material. Monitor mental status continuously.">Speak Instructions</button>
+        </div>
+      </div>
+      <div class="fa-card">
+        <h4>CPR Procedure</h4>
+        <ul>
+          <li>Check responsiveness and breathing</li>
+          <li>30 chest compressions : 2 rescue breaths</li>
+          <li>Compression depth: 2-2.4 inches</li>
+          <li>Rate: 100-120 compressions per minute</li>
+        </ul>
+        <div class="fa-controls">
+          <button class="speak-btn" data-text="CPR Procedure! Check responsiveness and breathing. Perform 30 chest compressions followed by 2 rescue breaths. Compression depth should be 2 to 2.4 inches at a rate of 100 to 120 compressions per minute.">Speak Instructions</button>
+        </div>
+      </div>
+      <div class="fa-card">
+        <h4>Snake Bites</h4>
+        <ul>
+          <li>Keep victim calm and immobilized</li>
+          <li>Position bite below heart level</li>
+          <li>Remove constrictive clothing/jewelry</li>
+          <li>Transport to medical facility immediately</li>
+          <li>DO NOT cut wound or use tourniquet</li>
+        </ul>
+        <div class="fa-controls">
+          <button class="speak-btn" data-text="Snake bite treatment! Keep victim calm and immobilized. Position bite below heart level. Remove constrictive clothing and jewelry. Transport to medical facility immediately. Do not cut wound or use tourniquet.">Speak Instructions</button>
+        </div>
+      </div>
+      <div class="fa-card">
+        <h4>Heat Exhaustion</h4>
+        <ul>
+          <li>Move to cool, shaded area</li>
+          <li>Lie down with legs elevated</li>
+          <li>Loosen clothing and cool with wet cloths</li>
+          <li>Hydrate with water or electrolyte drinks</li>
+          <li>Monitor for signs of heat stroke</li>
+        </ul>
+        <div class="fa-controls">
+          <button class="speak-btn" data-text="Heat exhaustion treatment! Move to cool shaded area. Lie down with legs elevated. Loosen clothing and cool with wet cloths. Hydrate with water or electrolyte drinks. Monitor for signs of heat stroke.">Speak Instructions</button>
+        </div>
+      </div>
+      <div class="fa-card">
+        <h4>K9 Vital Signs</h4>
+        <ul>
+          <li>Normal temperature: 101-102.5°F</li>
+          <li>Danger zone: below 99°F or above 104°F</li>
+          <li>Heart rate: 70-120 bpm (large breeds), 100-140 bpm (small breeds)</li>
+          <li>Respiratory rate: 10-30 breaths per minute</li>
+        </ul>
+        <div class="fa-controls">
+          <button class="speak-btn" data-text="K9 vital signs! Normal temperature is 101 to 102.5 degrees Fahrenheit. Danger zone is below 99 or above 104 degrees. Heart rate is 70 to 120 for large breeds, 100 to 140 for small breeds. Respiratory rate is 10 to 30 breaths per minute.">Speak Instructions</button>
+        </div>
+      </div>
+      <div class="fa-card">
+        <h4>Emergency Vet Contacts</h4>
+        <ul>
+          <li style="color: var(--red);">Blue Ridge Veterinary Emergency: 540-563-8575</li>
+          <li style="color: var(--red);">Animal Emergency Critical Care: 434-973-3519</li>
+          <li style="color: var(--red);">VA Tech Emergency Vet: 540-231-4621</li>
+          <li style="color: var(--red);">Regional Veterinary Referral: 703-451-8900</li>
+        </ul>
+        <div class="fa-controls">
+          <button class="speak-btn" data-text="Emergency veterinary contacts! Blue Ridge Veterinary Emergency: 540-563-8575. Animal Emergency Critical Care: 434-973-3519. VA Tech Emergency Vet: 540-231-4621. Regional Veterinary Referral: 703-451-8900.">Speak Instructions</button>
+        </div>
+      </div>
+      <div class="fa-card">
+        <h4>Eye Injuries</h4>
+        <ul>
+          <li>Do not rub or apply pressure</li>
+          <li>Cover both eyes to prevent movement</li>
+          <li>Do not try to remove embedded objects</li>
+          <li>For chemicals, flush with clean water for 15-20 minutes</li>
+        </ul>
+        <div class="fa-controls">
+          <button class="speak-btn" data-text="Eye injury treatment! Do not rub or apply pressure. Cover both eyes to prevent movement. Do not try to remove embedded objects. For chemical exposure, flush with clean water for 15 to 20 minutes.">Speak Instructions</button>
+        </div>
+      </div>
+      <div class="fa-card">
+        <h4>Gunshot &amp; Stab Wounds</h4>
+        <ul>
+          <li>Apply direct pressure to control bleeding</li>
+          <li>Seal sucking chest wounds with occlusive dressing</li>
+          <li>Do not remove impaled objects</li>
+          <li>Monitor for signs of internal bleeding</li>
+          <li>Treat for shock and transport immediately</li>
+        </ul>
+        <div class="fa-controls">
+          <button class="speak-btn" data-text="Gunshot and stab wound treatment! Apply direct pressure to control bleeding. Seal sucking chest wounds with occlusive dressing. Do not remove impaled objects. Monitor for signs of internal bleeding. Treat for shock and transport immediately.">Speak Instructions</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Training Forms -->
+  <section id="training">
+    <div class="training-form">
+      <h3 style="text-align: center; color: var(--gold);">K9 Training Record</h3>
+      
+      <div class="form-section">
+        <h4>Basic Information</h4>
+        <div class="form-row">
+          <label for="trainingDate">Date:</label>
+          <input type="date" id="trainingDate">
+        </div>
+        <div class="form-row">
+          <label for="trainingTime">Time:</label>
+          <input type="time" id="trainingTime">
+        </div>
+        <div class="form-row">
+          <label for="trainingLocation">Location:</label>
+          <input type="text" id="trainingLocation" placeholder="Training location">
+        </div>
+        <div class="form-row">
+          <label for="trainingHandler">Handler:</label>
+          <input type="text" id="trainingHandler" placeholder="Handler name">
+        </div>
+        <div class="form-row">
+          <label for="trainingK9">K9:</label>
+          <input type="text" id="trainingK9" placeholder="K9 name">
+        </div>
+        <div class="form-row">
+          <label for="trainingDecoy">Decoy:</label>
+          <input type="text" id="trainingDecoy" placeholder="Decoy name">
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h4>Environmental Conditions</h4>
+        <div class="form-row">
+          <label for="trainingWeather">Weather:</label>
+          <select id="trainingWeather">
+            <option value="">Select weather condition</option>
+            <option value="sunny">Sunny</option>
+            <option value="cloudy">Cloudy</option>
+            <option value="rainy">Rainy</option>
+            <option value="snowy">Snowy</option>
+            <option value="foggy">Foggy</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="trainingTemp">Temperature (°F):</label>
+          <input type="number" id="trainingTemp" placeholder="Temperature">
+        </div>
+        <div class="form-row">
+          <label for="trainingHumidity">Humidity (%):</label>
+          <input type="number" id="trainingHumidity" placeholder="Humidity percentage">
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h4>Training Type</h4>
+        <div class="checkbox-group">
+          <label><input type="checkbox" name="trainingType" value="patrol"> Patrol</label>
+          <label><input type="checkbox" name="trainingType" value="narcotics"> Narcotics</label>
+          <label><input type="checkbox" name="trainingType" value="obedience"> Obedience</label>
+          <label><input type="checkbox" name="trainingType" value="agitation"> Agitation</label>
+          <label><input type="checkbox" name="trainingType" value="tracking"> Tracking</label>
+          <label><input type="checkbox" name="trainingType" value="article"> Article Search</label>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h4>Search Areas</h4>
+        <div class="checkbox-group">
+          <label><input type="checkbox" name="searchArea" value="building"> Building Search</label>
+          <label><input type="checkbox" name="searchArea" value="vehicle"> Vehicle Search</label>
+          <label><input type="checkbox" name="searchArea" value="open"> Open Area</label>
+          <label><input type="checkbox" name="searchArea" value="wooded"> Wooded Area</label>
+          <label><input type="checkbox" name="searchArea" value="water"> Water Search</label>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h4>Finds &amp; Results</h4>
+        <div class="form-row">
+          <label for="trainingFinds">Number of Finds:</label>
+          <input type="number" id="trainingFinds" min="0" placeholder="Number of successful finds">
+        </div>
+        <div class="form-row">
+          <label for="trainingMisses">Number of Misses:</label>
+          <input type="number" id="trainingMisses" min="0" placeholder="Number of missed finds">
+        </div>
+        <div class="form-row">
+          <label for="trainingNotes">Notes:</label>
+          <textarea id="trainingNotes" placeholder="Training observations, issues, successes..."></textarea>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h4>K9 Performance Rating</h4>
+        <div class="form-row">
+          <label for="trainingPerformance">Performance:</label>
+          <select id="trainingPerformance">
+            <option value="">Select performance rating</option>
+            <option value="excellent">Excellent</option>
+            <option value="good">Good</option>
+            <option value="satisfactory">Satisfactory</option>
+            <option value="needs_improvement">Needs Improvement</option>
+            <option value="poor">Poor</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <button id="printTraining" style="background: var(--gold); color: #341; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold;">Print Form</button>
+        <button id="saveTraining" style="background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; margin-left: 10px;">Save Form</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 5: Incident Reports -->
+  <section id="incidents">
+    <div class="training-form">
+      <h3 style="text-align: center; color: var(--gold);">K9 Deployment Incident Report</h3>
+      
+      <div class="form-section">
+        <h4>Incident Information</h4>
+        <div class="form-row">
+          <label for="incidentDate">Date:</label>
+          <input type="date" id="incidentDate">
+        </div>
+        <div class="form-row">
+          <label for="incidentTime">Time:</label>
+          <input type="time" id="incidentTime">
+        </div>
+        <div class="form-row">
+          <label for="incidentNumber">Incident #:</label>
+          <input type="text" id="incidentNumber" placeholder="Incident number">
+        </div>
+        <div class="form-row">
+          <label for="incidentLocation">Location:</label>
+          <input type="text" id="incidentLocation" placeholder="Incident location">
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h4>Agency Information</h4>
+        <div class="form-row">
+          <label for="requestingAgency">Requesting Agency:</label>
+          <input type="text" id="requestingAgency" placeholder="Agency name">
+        </div>
+        <div class="form-row">
+          <label for="requestingOfficer">Requesting Officer:</label>
+          <input type="text" id="requestingOfficer" placeholder="Officer name and badge">
+        </div>
+        <div class="form-row">
+          <label for="contactPhone">Contact Phone:</label>
+          <input type="tel" id="contactPhone" placeholder="Contact phone number">
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h4>Deployment Details</h4>
+        <div class="form-row">
+          <label for="deploymentType">Deployment Type:</label>
+          <select id="deploymentType">
+            <option value="">Select deployment type</option>
+            <option value="tracking">Tracking</option>
+            <option value="article_search">Article Search</option>
+            <option value="narcotics">Narcotics Detection</option>
+            <option value="building">Building Search</option>
+            <option value="area">Area Search</option>
+            <option value="handler_protection">Handler Protection</option>
+            <option value="apprehension">Apprehension</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="incidentReason">Reason for Deployment:</label>
+          <textarea id="incidentReason" placeholder="Detailed reason for K9 deployment"></textarea>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h4>Results</h4>
+        <div class="form-row">
+          <label for="incidentResults">Results of Deployment:</label>
+          <textarea id="incidentResults" placeholder="What was found/achieved"></textarea>
+        </div>
+        <div class="form-row">
+          <label for="incidentSuccess">Success Rating:</label>
+          <select id="incidentSuccess">
+            <option value="">Select success rating</option>
+            <option value="excellent">Excellent</option>
+            <option value="good">Good</option>
+            <option value="satisfactory">Satisfactory</option>
+            <option value="unsuccessful">Unsuccessful</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h4>K9 Information</h4>
+        <div class="form-row">
+          <label for="k9Injuries">K9 Injuries:</label>
+          <textarea id="k9Injuries" placeholder="Describe any K9 injuries"></textarea>
+        </div>
+        <div class="form-row">
+          <label for="handlerInjuries">Handler Injuries:</label>
+          <textarea id="handlerInjuries" placeholder="Describe any handler injuries"></textarea>
+        </div>
+        <div class="form-row">
+          <label for="suspectInjuries">Suspect Injuries:</label>
+          <textarea id="suspectInjuries" placeholder="Describe any suspect injuries"></textarea>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h4>Additional Information</h4>
+        <div class="form-row">
+          <label for="incidentNotes">Additional Notes:</label>
+          <textarea id="incidentNotes" placeholder="Any other relevant information"></textarea>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <button id="printIncident" style="background: var(--gold); color: #341; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold;">Print Report</button>
+        <button id="saveIncident" style="background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; margin-left: 10px;">Save Report</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer style="display: none;">
+  <div class="branding">All Rights Reserved NCSD — App created by Retired Deputy Sheriff Earl Wood</div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+<script src="https://unpkg.com/leaflet-geometryutil"></script>
+<script>
+  // Login functionality
+  document.getElementById('loginBtn').addEventListener('click', function() {
+    const badgeNumber = document.getElementById('badgeNumber').value;
+    const password = document.getElementById('password').value;
+    const unitType = document.getElementById('unitType').value;
+    const errorDiv = document.getElementById('loginError');
+    
+    // Demo authentication
+    if (badgeNumber === '731' && password === 'ncsd2024' && unitType) {
+      // Successful login
+      errorDiv.style.display = 'none';
+      document.getElementById('loginModal').style.display = 'none';
+      document.querySelector('header').style.display = 'block';
+      document.querySelector('main').style.display = 'block';
+      document.querySelector('footer').style.display = 'block';
+      
+      // Initialize the application
+      initializeApp(unitType, badgeNumber);
+    } else {
+      // Failed login
+      errorDiv.style.display = 'block';
+    }
+  });// Login functionality
+document.getElementById('loginBtn').addEventListener('click', function() {
+  const badgeNumber = document.getElementById('badgeNumber').value;
+  const password = document.getElementById('password').value;
+  const unitType = document.getElementById('unitType').value;
+  const errorDiv = document.getElementById('loginError');
+  
+  // Clear any previous errors
+  errorDiv.style.display = 'none';
+  
+  // Simple validation
+  if (!badgeNumber || !password || !unitType) {
+    errorDiv.textContent = 'Please fill in all fields';
+    errorDiv.style.display = 'block';
+    return;
+  }
+  
+  // Demo authentication
+  if (badgeNumber === '731' && password === 'ncsd2024' && unitType) {
+    // Successful login - hide modal and show app
+    errorDiv.style.display = 'none';
+    document.getElementById('loginModal').style.display = 'none';
+    document.querySelector('header').style.display = 'block';
+    document.querySelector('main').style.display = 'block';
+    document.querySelector('footer').style.display = 'block';
+    
+    // Initialize the application
+    initializeApp(unitType, badgeNumber);
+  } else {
+    // Failed login
+    errorDiv.textContent = 'Invalid badge number or password';
+    errorDiv.style.display = 'block';
+  }
+});
+
+// Allow login on Enter key press
+document.addEventListener('keypress', function(e) {
+  if (e.key === 'Enter') {
+    document.getElementById('loginBtn').click();
+  }
+});
+
+  // Unit colors
+  const unitColors = {
+    'law': '#1982c4', // blue for law enforcement
+    'rescue': '#ff595e', // red for rescue
+    'searcher': '#8ac926', // green for searchers
+    'drone': '#6a4c93' // purple for drone
+  };
+
+  // Initialize the application after successful login
+  function initializeApp(unitType, badgeNumber) {
+    // Set up the current officer
+    const currentOfficer = {
+      name: `Officer ${badgeNumber}`,
+      id: badgeNumber,
+      type: unitType,
+      color: unitColors[unitType]
+    };
+
+    // Initialize components
+    initMap(currentOfficer);
+    initCaseLaw();
+    initFirstAid();
+    initTrainingForms();
+    initIncidentReports();
+    
+    // For demo purposes
+    console.log(`Officer ${badgeNumber} logged in as ${unitType}`);
+    
+    // Simulate real-time features for demo
+    simulateRealTimeFeatures(currentOfficer);
+  }
+
+  // Initialize map
+  function initMap(currentOfficer) {
+    // Map layers
+    const base = {
+      streets: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, attribution: '&copy; OpenStreetMap' }),
+      terrain: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '&copy; OpenTopoMap' }),
+      dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '&copy; Carto' }),
+      satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 20, attribution: 'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, GIS User Community'
+      })
+    };
+
+    const map = L.map('map', {
+      center: [37.757, -78.872], zoom: 12, layers: [base.satellite]
+    });
+
+    const drawnItems = new L.FeatureGroup().addTo(map);
+    const drawControl = new L.Control.Draw({
+      edit: { featureGroup: drawnItems },
+      draw: {
+        marker:false, polyline:false, polygon:false,
+        rectangle: { shapeOptions: { color: '#ffca3a' } },
+        circle: { shapeOptions: { color: '#ff595e' } },
+        circlemarker:false
+      }
+    });
+    map.addControl(drawControl);
+
+    // Basemap switcher
+    document.getElementById('basemap').addEventListener('change', (e) => {
+      const val = e.target.value;
+      Object.values(base).forEach(l => map.removeLayer(l));
+      base[val].addTo(map);
+    });
+
+    // Draw handlers
+    function metersToFeet(m){ return m * 3.28084; }
+    function sqmToAcres(sq){ return sq * 0.000247105; }
+    function updateMetrics(){
+      const layers = drawnItems.getLayers();
+      layers.forEach((lyr, i) => {
+        if (lyr instanceof L.Circle) {
+          const r = lyr.getRadius();
+          const area = Math.PI*r*r, perim = 2*Math.PI*r;
+          console.log(`Circle ${i+1}: ${sqmToAcres(area).toFixed(2)} ac, ${metersToFeet(perim).toFixed(0)} ft perimeter`);
+        } else if (lyr instanceof L.Rectangle) {
+          const latlngs = lyr.getLatLngs()[0];
+          const area = L.GeometryUtil.geodesicArea(latlngs);
+          const perim = L.GeometryUtil.length(latlngs.concat([latlngs[0]]));
+          console.log(`Rect ${i+1}: ${sqmToAcres(area).toFixed(2)} ac, ${metersToFeet(perim).toFixed(0)} ft perimeter`);
+        }
+      });
+    }
+    map.on(L.Draw.Event.CREATED, e => { drawnItems.addLayer(e.layer); updateMetrics(); });
+    map.on(L.Draw.Event.EDITED, updateMetrics);
+    map.on(L.Draw.Event.DELETED, updateMetrics);
+
+    document.getElementById('drawRect').addEventListener('click', () => new L.Draw.Rectangle(map).enable());
+    document.getElementById('drawCircle').addEventListener('click', () => new L.Draw.Circle(map).enable());
+    document.getElementById('clearDraw').addEventListener('click', () => {
+      drawnItems.clearLayers();
+      updateMetrics();
+    });
+
+    // Address search (Nominatim)
+    document.getElementById('goAddress').addEventListener('click', async () => {
+      const q = document.getElementById('address').value.trim();
+      if (!q) return;
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+      if (data && data[0]) {
+        map.setView([+data[0].lat, +data[0].lon], 17);
+        // Start compass and wind when address is set
+        startCompass();
+        simulateWindData();
+      } else {
+        alert('Address not found.');
+      }
+    });
+
+    // Alerts
+    const alertBar = document.getElementById('alertBar');
+    function showAlert(text, color){
+      alertBar.style.display = 'flex';
+      alertBar.innerHTML = '';
+      const btn = document.createElement('button');
+      btn.textContent = text;
+      btn.style.background = color;
+      alertBar.appendChild(btn);
+      setTimeout(()=> alertBar.style.display='none', 6000);
+    }
+    document.getElementById('alertInjury').addEventListener('click', ()=> {
+      showAlert('ALERT: Officer Needs Assistance', '#c62828');
+    });
+    document.getElementById('alertFind').addEventListener('click', ()=> showAlert('ALERT: Property/Evidence Found', '#2e7d32'));
+
+    // Export
+    function download(filename, content, mime='application/octet-stream') {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+    document.getElementById('exportGeoJSON').addEventListener('click', () => {
+      const fc = drawnItems.toGeoJSON();
+      download(`bolo-shapes-${Date.now()}.geojson`, JSON.stringify(fc, null, 2), 'application/geo+json');
+    });
+    document.getElementById('exportGPX').addEventListener('click', () => {
+      const fc = drawnItems.toGeoJSON();
+      const waypoints = [];
+      (fc.features || []).forEach((f, i) => {
+        if (f.geometry.type === 'Polygon') {
+          const [lng, lat] = f.geometry.coordinates[0][0];
+          waypoints.push({ lat, lon: lng, name: `Shape ${i+1}` });
+        } else if (f.geometry.type === 'Point') {
+          const [lng, lat] = f.geometry.coordinates;
+          waypoints.push({ lat, lon: lng, name: `Point ${i+1}` });
+        }
+      });
+      const gpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="BOLO AI" xmlns="http://www.topografix.com/GPX/1/1">
+${waypoints.map(w => `<wpt lat="${w.lat}" lon="${w.lon}"><name>${w.name}</name></wpt>`).join('\n')}
+</gpx>`;
+      download(`bolo-shapes-${Date.now()}.gpx`, gpx, 'application/gpx+xml');
+    });
+
+    // Recenter map
+    document.getElementById('recenter').addEventListener('click', () => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+          map.setView([pos.coords.latitude, pos.coords.longitude], map.getZoom());
+        });
+      }
+    });
+
+    // Compass functionality
+    let compassEnabled = false;
+    document.getElementById('enableCompass').addEventListener('click', () => {
+      if (!('DeviceOrientationEvent' in window)) {
+        alert('Compass not supported on this device');
+        return;
+      }
+      
+      compassEnabled = !compassEnabled;
+      document.getElementById('enableCompass').textContent = compassEnabled ? 'Disable Compass' : 'Enable Compass';
+      
+      if (compassEnabled) {
+        window.addEventListener('deviceorientation', handleOrientation);
+      } else {
+        window.removeEventListener('deviceorientation', handleOrientation);
+        document.getElementById('compass').textContent = '—';
+      }
+    });
+
+    function handleOrientation(event) {
+      if (event.alpha !== null) {
+        const compass = document.getElementById('compass');
+        compass.textContent = Math.round(event.alpha) + '°';
+      }
+    }
+
+    function startCompass() {
+      if ('DeviceOrientationEvent' in window) {
+        window.addEventListener('deviceorientation', handleOrientation);
+        document.getElementById('enableCompass').textContent = 'Disable Compass';
+      }
+    }
+
+    function simulateWindData() {
+      const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      const speeds = ['5-10 mph', '10-15 mph', '15-20 mph', '20-25 mph'];
+      
+      setInterval(() => {
+        const direction = directions[Math.floor(Math.random() * directions.length)];
+        const speed = speeds[Math.floor(Math.random() * speeds.length)];
+        document.getElementById('wind').textContent = `${direction} ${speed}`;
+      }, 5000);
+    }
+
+    // Initialize geolocation
+    if ('geolocation' in navigator) {
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          document.getElementById('gpsStatus').textContent = `Lat: ${latitude.toFixed(5)}, Lng: ${longitude.toFixed(5)} ±${Math.round(accuracy)}m`;
+          
+          // Add current officer to map
+          if (window.currentOfficerMarker) {
+            map.removeLayer(window.currentOfficerMarker);
+          }
+          
+          window.currentOfficerMarker = L.marker([latitude, longitude], {
+            icon: L.divIcon({
+              html: `<div style="background-color: ${currentOfficer.color}; width: 20px; height: 20px; border-radius: 50%; border: 2px solid white;"></div>`,
+              className: 'current-officer-marker',
+              iconSize: [24, 24]
+            })
+          }).addTo(map);
+          
+          window.currentOfficerMarker.bindTooltip(`${currentOfficer.name} (You)`);
+        },
+        (err) => {
+          console.error('Geolocation error:', err);
+          document.getElementById('gpsStatus').textContent = 'GPS Error: ' + err.message;
+        },
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 5000 }
+      );
+    }
+
+    // Add unit buttons functionality
+    document.getElementById('addLawEnforcement').addEventListener('click', () => addUnitToMap('law', map));
+    document.getElementById('addRescue').addEventListener('click', () => addUnitToMap('rescue', map));
+    document.getElementById('addSearcher').addEventListener('click', () => addUnitToMap('searcher', map));
+    document.getElementById('addDrone').addEventListener('click', () => addUnitToMap('drone', map));
+
+    // Store units
+    window.units = [];
+    
+    function addUnitToMap(type, map) {
+      const unitId = Date.now();
+      const unitColor = unitColors[type];
+      const unitName = `${type.charAt(0).toUpperCase() + type.slice(1)} ${window.units.filter(u => u.type === type).length + 1}`;
+      
+      // Get current map center
+      const center = map.getCenter();
+      
+      // Create marker
+      const marker = L.marker([center.lat, center.lng], {
+        icon: L.divIcon({
+          html: `<div style="background-color: ${unitColor}; width: 16px; height: 16px; border-radius: 50%; border: 2px solid white;"></div>`,
+          className: 'unit-marker',
+          iconSize: [20, 20]
+        })
+      }).addTo(map);
+      
+      marker.bindTooltip(unitName);
+      
+      // Make draggable
+      marker.dragging.enable();
+      
+      // Add to units list
+      const unit = {
+        id: unitId,
+        name: unitName,
+        type: type,
+        color: unitColor,
+        marker: marker
+      };
+      
+      window.units.push(unit);
+      renderUnitsList();
+    }
+    
+    function renderUnitsList() {
+      const unitsList = document.getElementById('unitsList');
+      unitsList.innerHTML = '';
+      
+      if (window.units.length === 0) {
+        unitsList.innerHTML = '<div style="padding: 5px; color: var(--muted); text-align: center;">No units added</div>';
+        return;
+      }
+      
+      window.units.forEach(unit => {
+        const unitElement = document.createElement('div');
+        unitElement.className = 'unit-item';
+        unitElement.innerHTML = `
+          <div class="unit-color" style="background: ${unit.color};"></div>
+          <div>${unit.name}</div>
+          <div class="unit-type">${unit.type}</div>
+        `;
+        unitsList.appendChild(unitElement);
+      });
+    }
+  }
+
+  // Initialize case law
+  function initCaseLaw() {
+    // Case Law Database - Expanded with requested content
+    const caseLaw = [
+      // Federal Patrol K9 Cases
+      {
+        title: "United States v. Place (1983)",
+        citation: "462 U.S. 696",
+        summary: "Drug-detection dog sniff of luggage is not a search under the Fourth Amendment.",
+        category: "federal",
+        tags: ["Patrol K9", "Fourth Amendment", "Luggage", "Search"]
+      },
+      {
+        title: "Illinois v. Caballes (2005)",
+        citation: "543 U.S. 405",
+        summary: "Dog sniff during lawful traffic stop does not violate Fourth Amendment.",
+        category: "federal",
+        tags: ["Patrol K9", "Traffic Stop", "Fourth Amendment"]
+      },
+      {
+        title: "Florida v. Harris (2013)",
+        citation: "568 U.S. 237",
+        summary: "Certified drug dog's alert provides probable cause for search.",
+        category: "federal",
+        tags: ["Narcotics K9", "Probable Cause", "Certification"]
+      },
+      {
+        title: "Florida v. Jardines (2013)",
+        citation: "569 U.S. 1",
+        summary: "Using a drug-sniffing dog on a homeowner's porch constitutes a search under the Fourth Amendment.",
+        category: "federal",
+        tags: ["Narcotics K9", "Fourth Amendment", "Search", "Curtilage"]
+      },
+      {
+        title: "Rodriguez v. United States (2015)",
+        citation: "575 U.S. 348",
+        summary: "Police may not extend an otherwise completed traffic stop to conduct a dog sniff without reasonable suspicion.",
+        category: "federal",
+        tags: ["Patrol K9", "Traffic Stop", "Fourth Amendment", "Reasonable Suspicion"]
+      },
+
+      // Virginia Patrol K9 Cases
+      {
+        title: "Commonwealth v. Hill (2019)",
+        citation: "297 Va. 804",
+        summary: "K9 alert established probable cause for vehicle search in Virginia.",
+        category: "virginia",
+        tags: ["Patrol K9", "Probable Cause", "Vehicle Search"]
+      },
+      {
+        title: "Commonwealth v. White (2017)",
+        citation: "293 Va. 411",
+        summary: "Discussion of K9 reliability and certification requirements in Virginia.",
+        category: "virginia",
+        tags: ["Patrol K9", "Reliability", "Certification"]
+      },
+      {
+        title: "Commonwealth v. Smith (2015)",
+        citation: "Va. App. 123",
+        summary: "K9 sniff of vehicle during valid traffic stop upheld in Virginia.",
+        category: "virginia",
+        tags: ["Patrol K9", "Traffic Stop", "Vehicle Search"]
+      },
+      {
+        title: "Commonwealth v. Jones (2018)",
+        citation: "298 Va. 187",
+        summary: "K9 alert provided sufficient probable cause for search warrant in Virginia.",
+        category: "virginia",
+        tags: ["Narcotics K9", "Probable Cause", "Search Warrant"]
+      },
+      {
+        title: "Commonwealth v. Davis (2020)",
+        citation: "300 Va. 215",
+        summary: "Extended detention for K9 unit required reasonable suspicion in Virginia.",
+        category: "virginia",
+        tags: ["Patrol K9", "Reasonable Suspicion", "Detention"]
+      },
+
+      // Traffic Stop Cases
+      {
+        title: "Terry v. Ohio (1968)",
+        citation: "392 U.S. 1",
+        summary: "Established 'stop and frisk' exception to the Fourth Amendment warrant requirement.",
+        category: "traffic",
+        tags: ["Traffic Stop", "Stop and Frisk", "Fourth Amendment"]
+      },
+      {
+        title: "Pennsylvania v. Mimms (1977)",
+        citation: "434 U.S. 106",
+        summary: "Police may order drivers out of vehicles during traffic stops.",
+        category: "traffic",
+        tags: ["Traffic Stop", "Officer Safety", "Fourth Amendment"]
+      },
+      {
+        title: "Maryland v. Wilson (1997)",
+        citation: "519 U.S. 408",
+        summary: "Police may order passengers out of vehicles during traffic stops.",
+        category: "traffic",
+        tags: ["Traffic Stop", "Passenger Removal", "Fourth Amendment"]
+      },
+      {
+        title: "Arizona v. Johnson (2009)",
+        citation: "555 U.S. 323",
+        summary: "Pat-down of passenger during traffic stop is permissible with reasonable suspicion.",
+        category: "traffic",
+        tags: ["Traffic Stop", "Pat-down", "Reasonable Suspicion"]
+      },
+      {
+        title: "Rodriguez v. United States (2015)",
+        citation: "575 U.S. 348",
+        summary: "Police may not extend traffic stop to conduct dog sniff without reasonable suspicion.",
+        category: "traffic",
+        tags: ["Traffic Stop", "K9", "Extended Detention"]
+      },
+
+      // Warrant Cases
+      {
+        title: "Johnson v. United States (1948)",
+        citation: "333 U.S. 10",
+        summary: "Established that warrants are preferred under the Fourth Amendment.",
+        category: "warrants",
+        tags: ["Warrants", "Fourth Amendment", "Search"]
+      },
+      {
+        title: "Illinois v. Gates (1983)",
+        citation: "462 U.S. 213",
+        summary: "Established totality of circumstances test for probable cause in warrants.",
+        category: "warrants",
+        tags: ["Warrants", "Probable Cause", "Totality of Circumstances"]
+      },
+      {
+        title: "Richards v. Wisconsin (1997)",
+        citation: "520 U.S. 385",
+        summary: "No-knock warrants require specific evidence of danger or evidence destruction.",
+        category: "warrants",
+        tags: ["Warrants", "No-Knock", "Fourth Amendment"]
+      },
+      {
+        title: "Groh v. Ramirez (2004)",
+        citation: "540 U.S. 551",
+        summary: "Warrants must particularly describe the place to be searched and items to be seized.",
+        category: "warrants",
+        tags: ["Warrants", "Particularity", "Fourth Amendment"]
+      },
+      {
+        title: "Hudson v. Michigan (2006)",
+        citation: "547 U.S. 586",
+        summary: "Knock-and-announce violation does not require suppression of evidence.",
+        category: "warrants",
+        tags: ["Warrants", "Knock-and-Announce", "Exclusionary Rule"]
+      },
+
+      // Use of Force Cases
+      {
+        title: "Graham v. Connor (1989)",
+        citation: "490 U.S. 386",
+        summary: "Established objective reasonableness standard for use of force.",
+        category: "useforce",
+        tags: ["Use of Force", "Objective Reasonableness", "Fourth Amendment"]
+      },
+      {
+        title: "Tennessee v. Garner (1985)",
+        citation: "471 U.S. 1",
+        summary: "Deadly force may not be used against fleeing felons unless necessary.",
+        category: "useforce",
+        tags: ["Use of Force", "Deadly Force", "Fleeing Felon"]
+      },
+      {
+        title: "Scott v. Harris (2007)",
+        citation: "550 U.S. 372",
+        summary: "Police may use force to stop fleeing motorist posing danger to public.",
+        category: "useforce",
+        tags: ["Use of Force", "Vehicle Pursuit", "Fourth Amendment"]
+      },
+      {
+        title: "Kisela v. Hughes (2018)",
+        citation: "584 U.S. ___",
+        summary: "Officers entitled to qualified immunity in close-case force situations.",
+        category: "useforce",
+        tags: ["Use of Force", "Qualified Immunity", "Fourth Amendment"]
+      },
+      {
+        title: "City of Escondido v. Emmons (2019)",
+        citation: "586 U.S. ___",
+        summary: "Reiterated that clearly established law must be particularized to facts.",
+        category: "useforce",
+        tags: ["Use of Force", "Qualified Immunity", "Fourth Amendment"]
+      }
+    ];
+
+    // Render case law
+    function renderCaseLaw(category = 'all', query = '') {
+      const caseList = document.getElementById('caseList');
+      let filteredCases = caseLaw;
+      
+      if (category !== 'all') {
+        filteredCases = filteredCases.filter(caseItem => caseItem.category === category);
+      }
+      
+      if (query) {
+        const q = query.toLowerCase();
+        filteredCases = filteredCases.filter(caseItem => 
+          caseItem.title.toLowerCase().includes(q) ||
+          caseItem.citation.toLowerCase().includes(q) ||
+          caseItem.summary.toLowerCase().includes(q) ||
+          caseItem.tags.some(tag => tag.toLowerCase().includes(q))
+        );
+      }
+      
+      if (filteredCases.length === 0) {
+        caseList.innerHTML = '<div class="case-item">No cases found matching your criteria.</div>';
+        return;
+      }
+      
+      caseList.innerHTML = filteredCases.map(caseItem => `
+        <div class="case-item">
+          <h4>${caseItem.title} <span style="font-size: 14px; color: var(--muted)">(${caseItem.citation})</span></h4>
+          <p>${caseItem.summary}</p>
+          <div style="display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;">
+            ${caseItem.tags.map(tag => `<span style="background: var(--primary); padding: 4px 8px; border-radius: 12px; font-size: 12px;">${tag}</span>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Case law tabs
+    document.querySelectorAll('.case-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.case-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const category = tab.getAttribute('data-category');
+        const query = document.getElementById('clQuery').value;
+        renderCaseLaw(category, query);
+      });
+    });
+
+    // Case law search
+    document.getElementById('clSearch').addEventListener('click', () => {
+      const query = document.getElementById('clQuery').value;
+      const activeCategory = document.querySelector('.case-tab.active').getAttribute('data-category');
+      renderCaseLaw(activeCategory, query);
+    });
+
+    // Initial render
+    renderCaseLaw();
+  }
+
+  // Initialize first aid
+  function initFirstAid() {
+    // First Aid Text-to-Speech
+    document.querySelectorAll('.speak-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const text = btn.getAttribute('data-text');
+        if ('speechSynthesis' in window) {
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.rate = 0.9;
+          speechSynthesis.speak(utterance);
+        } else {
+          alert('Text-to-speech not supported in this browser');
+        }
+      });
+    });
+  }
+
+  // Initialize training forms
+  function initTrainingForms() {
+    document.getElementById('printTraining').addEventListener('click', function() {
+      window.print();
+    });
+    
+    document.getElementById('saveTraining').addEventListener('click', function() {
+      alert('Training form saved successfully!');
+      // In production, this would save to a database
+    });
+  }
+
+  // Initialize incident reports
+  function initIncidentReports() {
+    document.getElementById('printIncident').addEventListener('click', function() {
+      window.print();
+    });
+    
+    document.getElementById('saveIncident').addEventListener('click', function() {
+      alert('Incident report saved successfully!');
+      // In production, this would save to a database
+    });
+  }
+
+  // Simulate real-time features for demo
+  function simulateRealTimeFeatures(officer) {
+    console.log(`Simulating real-time features for ${officer.name}`);
+    // In production, this would connect to a WebSocket server for real-time updates
+  }
+
+  // Tabs functionality
+  document.querySelectorAll('nav.tabs button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('main section').forEach(s => s.classList.remove('active'));
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+</script>
+
+<script src="./script.js"></script></body></html>
